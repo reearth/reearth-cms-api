@@ -6,6 +6,7 @@ components:
       name: assetId
       required: true
       schema:
+        format: asset-id
         type: string
     assetParam:
       description: Specifies whether asset data are embedded in the results
@@ -19,6 +20,7 @@ components:
       name: commentId
       required: true
       schema:
+        format: comment-id
         type: string
     fieldIdOrKeyParam:
       description: ID or key of the field in the models schema
@@ -26,6 +28,7 @@ components:
       name: fieldIdOrKey
       required: true
       schema:
+        format: field-id-or-key
         type: string
     groupIdOrKeyParam:
       description: ID or key of the group in the project
@@ -33,6 +36,7 @@ components:
       name: groupIdOrKey
       required: true
       schema:
+        format: group-id-or-key
         type: string
     itemIdParam:
       description: ID of the selected item
@@ -40,6 +44,7 @@ components:
       name: itemId
       required: true
       schema:
+        format: item-id
         type: string
     keywordParam:
       description: keyword string
@@ -54,6 +59,7 @@ components:
       name: modelIdOrKey
       required: true
       schema:
+        format: model-id-or-key
         type: string
     pageParam:
       description: Used to select the page
@@ -80,6 +86,7 @@ components:
       name: projectIdOrAlias
       required: true
       schema:
+        format: project-id-or-alias
         type: string
     refParam:
       description: Used to select a ref or ver
@@ -98,6 +105,7 @@ components:
       name: schemaId
       required: true
       schema:
+        format: schema-id
         type: string
     sortDirParam:
       description: Used to define the order direction of the response list, will be
@@ -128,8 +136,27 @@ components:
       name: workspaceIdOrAlias
       required: true
       schema:
+        format: workspace-id-or-alias
         type: string
   responses:
+    FieldValidationError:
+      content:
+        application/json:
+          schema:
+            properties:
+              details:
+                description: The fields that failed validation
+                items:
+                  $ref: '#/components/schemas/fieldValidationErrorDetail'
+                type: array
+              error:
+                description: The error message
+                type: string
+            required:
+            - error
+            type: object
+      description: Invalid request parameter value. When fields fail validation, details
+        tells which fields failed and why.
     NotFoundError:
       description: The requested resource was not found
     UnauthorizedError:
@@ -161,6 +188,7 @@ components:
         description:
           type: string
         id:
+          format: api-key-id
           type: string
         key:
           type: string
@@ -191,6 +219,7 @@ components:
         file:
           $ref: '#/components/schemas/file'
         id:
+          format: asset-id
           type: string
         name:
           type: string
@@ -206,6 +235,7 @@ components:
           - unknown
           type: string
         projectId:
+          format: project-id
           type: string
         public:
           type: boolean
@@ -237,7 +267,7 @@ components:
         authorType:
           enum:
           - user
-          - integrtaion
+          - integration
           type: string
         content:
           type: string
@@ -245,6 +275,7 @@ components:
           format: date-time
           type: string
         id:
+          format: comment-id
           type: string
       type: object
     condition:
@@ -377,8 +408,10 @@ components:
     field:
       properties:
         group:
+          format: item-group-id
           type: string
         id:
+          format: field-id
           type: string
         key:
           type: string
@@ -389,6 +422,7 @@ components:
     fieldSelector:
       properties:
         fieldId:
+          format: field-id
           type: string
         type:
           enum:
@@ -401,6 +435,22 @@ components:
           - field
           - metaField
           type: string
+      type: object
+    fieldValidationErrorDetail:
+      properties:
+        code:
+          description: The validation error code, for example INVALID_GEO_STRUCTURE
+            or UNIQUE_VIOLATION
+          type: string
+        detail:
+          description: Why the value is invalid
+          type: string
+        field:
+          description: The key of the field, with the index of the value for a multiple
+            field, for example "title[1]"
+          type: string
+      required:
+      - code
       type: object
     file:
       properties:
@@ -426,16 +476,19 @@ components:
             $ref: '#/components/schemas/schemaField'
           type: array
         id:
+          format: group-id
           type: string
         key:
           type: string
         name:
           type: string
         projectId:
+          format: project-id
           type: string
         schema:
           $ref: '#/components/schemas/schema'
         schemaId:
+          format: schema-id
           type: string
       required:
       - id
@@ -457,6 +510,7 @@ components:
             $ref: '#/components/schemas/field'
           type: array
         id:
+          format: item-id
           type: string
         isMetadata:
           type: boolean
@@ -465,10 +519,13 @@ components:
             $ref: '#/components/schemas/field'
           type: array
         metadataItemId:
+          format: item-id
           type: string
         modelId:
+          format: model-id
           type: string
         originalItemId:
+          format: item-id
           type: string
         referencedItems:
           items:
@@ -486,6 +543,7 @@ components:
         description:
           type: string
         id:
+          format: model-id
           type: string
         key:
           type: string
@@ -495,14 +553,17 @@ components:
         metadataSchema:
           $ref: '#/components/schemas/schema'
         metadataSchemaId:
+          format: schema-id
           type: string
         name:
           type: string
         projectId:
+          format: project-id
           type: string
         schema:
           $ref: '#/components/schemas/schema'
         schemaId:
+          format: schema-id
           type: string
         updatedAt:
           format: date-time
@@ -520,6 +581,7 @@ components:
         description:
           type: string
         id:
+          format: project-id
           type: string
         license:
           type: string
@@ -535,6 +597,7 @@ components:
           format: date-time
           type: string
         workspaceId:
+          format: workspace-id
           type: string
       required:
       - id
@@ -561,6 +624,7 @@ components:
           type: boolean
         publicModels:
           items:
+            format: model-id
             type: string
           type: array
       required:
@@ -588,15 +652,19 @@ components:
             $ref: '#/components/schemas/schemaField'
           type: array
         id:
+          format: schema-id
           type: string
         projectId:
+          format: project-id
           type: string
         titleField:
+          format: field-id
           type: string
       type: object
     schemaField:
       properties:
         id:
+          format: field-id
           type: string
         key:
           type: string
@@ -621,6 +689,7 @@ components:
         color:
           type: string
         id:
+          format: tag-id
           type: string
         name:
           type: string
@@ -644,6 +713,7 @@ components:
       - tag
       - geometryObject
       - geometryEditor
+      - geometry
       type: string
     version:
       properties:
@@ -778,6 +848,7 @@ paths:
               schema:
                 properties:
                   id:
+                    format: project-id
                     type: string
                 required:
                 - id
@@ -878,6 +949,7 @@ paths:
               properties:
                 assetIDs:
                   items:
+                    format: asset-id
                     type: string
                   type: array
               type: object
@@ -890,6 +962,7 @@ paths:
                 properties:
                   ids:
                     items:
+                      format: asset-id
                       type: string
                     type: array
                 type: object
@@ -1010,6 +1083,7 @@ paths:
               schema:
                 properties:
                   id:
+                    format: asset-id
                     type: string
                 type: object
           description: the deleted asset id
@@ -1113,6 +1187,7 @@ paths:
               schema:
                 properties:
                   id:
+                    format: comment-id
                     type: string
                 type: object
           description: delete an asset comment
@@ -1399,6 +1474,7 @@ paths:
               schema:
                 properties:
                   id:
+                    format: group-id
                     type: string
                 type: object
           description: Group successfully deleted.
@@ -1567,6 +1643,7 @@ paths:
               schema:
                 properties:
                   id:
+                    format: model-id
                     type: string
                 required:
                 - id
@@ -1700,6 +1777,7 @@ paths:
                 asBackground:
                   type: boolean
                 assetId:
+                  format: asset-id
                   type: string
                 format:
                   enum:
@@ -1761,6 +1839,7 @@ paths:
                   itemsCount:
                     type: integer
                   modelId:
+                    format: model-id
                     type: string
                   newFields:
                     items:
@@ -1771,7 +1850,7 @@ paths:
                 type: object
           description: A JSON object of import status
         "400":
-          description: Invalid request parameter value
+          $ref: '#/components/responses/FieldValidationError'
         "401":
           $ref: '#/components/responses/UnauthorizedError'
         "404":
@@ -1859,7 +1938,7 @@ paths:
                 $ref: '#/components/schemas/versionedItem'
           description: A JSON object of the item
         "400":
-          description: Invalid request parameter value
+          $ref: '#/components/responses/FieldValidationError'
         "401":
           $ref: '#/components/responses/UnauthorizedError'
         "404":
@@ -1946,6 +2025,7 @@ paths:
               schema:
                 properties:
                   id:
+                    format: item-id
                     type: string
                 type: object
           description: delete an item
@@ -2019,7 +2099,7 @@ paths:
                 $ref: '#/components/schemas/versionedItem'
           description: An item
         "400":
-          description: Invalid request parameter value
+          $ref: '#/components/responses/FieldValidationError'
         "401":
           $ref: '#/components/responses/UnauthorizedError'
         "404":
@@ -2101,6 +2181,7 @@ paths:
               schema:
                 properties:
                   id:
+                    format: comment-id
                     type: string
                 type: object
           description: delete an item comment
@@ -2176,6 +2257,33 @@ paths:
       security:
       - bearerAuth: []
       summary: publish item
+      tags:
+      - Items
+  /{workspaceIdOrAlias}/projects/{projectIdOrAlias}/models/{modelIdOrKey}/items/{itemId}/unpublish:
+    parameters:
+    - $ref: '#/components/parameters/workspaceIdOrAliasParam'
+    - $ref: '#/components/parameters/projectIdOrAliasParam'
+    - $ref: '#/components/parameters/modelIdOrKeyParam'
+    - $ref: '#/components/parameters/itemIdParam'
+    - $ref: '#/components/parameters/assetParam'
+    post:
+      operationId: ItemUnpublish
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/versionedItem'
+          description: the unpublished item
+        "400":
+          description: Invalid request parameter value
+        "401":
+          $ref: '#/components/responses/UnauthorizedError'
+        "404":
+          description: Not found
+      security:
+      - bearerAuth: []
+      summary: unpublish item
       tags:
       - Items
   /{workspaceIdOrAlias}/projects/{projectIdOrAlias}/models/{modelIdOrKey}/items/filter:
@@ -2345,6 +2453,7 @@ paths:
               schema:
                 properties:
                   id:
+                    format: field-id
                     type: string
                 type: object
           description: A JSON object of field
