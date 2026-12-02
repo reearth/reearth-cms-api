@@ -747,7 +747,7 @@ components:
 info:
   description: ReEarth-CMS Integration API
   title: ReEarth-CMS Integration API
-  version: 1.0.0
+  version: 1.1.0
 openapi: 3.0.3
 paths:
   /{workspaceIdOrAlias}/projects:
