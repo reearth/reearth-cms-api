@@ -57,7 +57,7 @@ const (
 
 // Defines values for CommentAuthorType.
 const (
-	Integrtaion CommentAuthorType = "integrtaion"
+	Integration CommentAuthorType = "integration"
 	User        CommentAuthorType = "user"
 )
 
@@ -142,6 +142,7 @@ const (
 	ValueTypeBool           ValueType = "bool"
 	ValueTypeCheckbox       ValueType = "checkbox"
 	ValueTypeDate           ValueType = "date"
+	ValueTypeGeometry       ValueType = "geometry"
 	ValueTypeGeometryEditor ValueType = "geometryEditor"
 	ValueTypeGeometryObject ValueType = "geometryObject"
 	ValueTypeGroup          ValueType = "group"
@@ -408,6 +409,18 @@ type FieldSelector struct {
 // FieldSelectorType defines model for FieldSelector.Type.
 type FieldSelectorType string
 
+// FieldValidationErrorDetail defines model for fieldValidationErrorDetail.
+type FieldValidationErrorDetail struct {
+	// Code The validation error code, for example INVALID_GEO_STRUCTURE or UNIQUE_VIOLATION
+	Code string `json:"code"`
+
+	// Detail Why the value is invalid
+	Detail *string `json:"detail,omitempty"`
+
+	// Field The key of the field, with the index of the value for a multiple field, for example "title[1]"
+	Field *string `json:"field,omitempty"`
+}
+
 // File defines model for file.
 type File struct {
 	Children    *[]File  `json:"children,omitempty"`
@@ -576,6 +589,15 @@ type SortParam string
 
 // WorkspaceIdOrAliasParam defines model for workspaceIdOrAliasParam.
 type WorkspaceIdOrAliasParam = string
+
+// FieldValidationError defines model for FieldValidationError.
+type FieldValidationError struct {
+	// Details The fields that failed validation
+	Details *[]FieldValidationErrorDetail `json:"details,omitempty"`
+
+	// Error The error message
+	Error string `json:"error"`
+}
 
 // ProjectFilterParams defines parameters for ProjectFilter.
 type ProjectFilterParams struct {
@@ -971,6 +993,12 @@ type ItemPublishParams struct {
 	Asset *AssetParam `form:"asset,omitempty" json:"asset,omitempty"`
 }
 
+// ItemUnpublishParams defines parameters for ItemUnpublish.
+type ItemUnpublishParams struct {
+	// Asset Specifies whether asset data are embedded in the results
+	Asset *AssetParam `form:"asset,omitempty" json:"asset,omitempty"`
+}
+
 // FieldCreateJSONBody defines parameters for FieldCreate.
 type FieldCreateJSONBody struct {
 	Key      *string    `json:"key,omitempty"`
@@ -1290,6 +1318,9 @@ type ClientInterface interface {
 
 	// ItemPublish request
 	ItemPublish(ctx context.Context, workspaceIdOrAlias WorkspaceIdOrAliasParam, projectIdOrAlias ProjectIdOrAliasParam, modelIdOrKey ModelIdOrKeyParam, itemId ItemIdParam, params *ItemPublishParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// ItemUnpublish request
+	ItemUnpublish(ctx context.Context, workspaceIdOrAlias WorkspaceIdOrAliasParam, projectIdOrAlias ProjectIdOrAliasParam, modelIdOrKey ModelIdOrKeyParam, itemId ItemIdParam, params *ItemUnpublishParams, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// MetadataSchemaByModelAsJSON request
 	MetadataSchemaByModelAsJSON(ctx context.Context, workspaceIdOrAlias WorkspaceIdOrAliasParam, projectIdOrAlias ProjectIdOrAliasParam, modelIdOrKey ModelIdOrKeyParam, reqEditors ...RequestEditorFn) (*http.Response, error)
@@ -2033,6 +2064,18 @@ func (c *Client) ItemCommentUpdate(ctx context.Context, workspaceIdOrAlias Works
 
 func (c *Client) ItemPublish(ctx context.Context, workspaceIdOrAlias WorkspaceIdOrAliasParam, projectIdOrAlias ProjectIdOrAliasParam, modelIdOrKey ModelIdOrKeyParam, itemId ItemIdParam, params *ItemPublishParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewItemPublishRequest(c.Server, workspaceIdOrAlias, projectIdOrAlias, modelIdOrKey, itemId, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) ItemUnpublish(ctx context.Context, workspaceIdOrAlias WorkspaceIdOrAliasParam, projectIdOrAlias ProjectIdOrAliasParam, modelIdOrKey ModelIdOrKeyParam, itemId ItemIdParam, params *ItemUnpublishParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewItemUnpublishRequest(c.Server, workspaceIdOrAlias, projectIdOrAlias, modelIdOrKey, itemId, params)
 	if err != nil {
 		return nil, err
 	}
@@ -5392,6 +5435,83 @@ func NewItemPublishRequest(server string, workspaceIdOrAlias WorkspaceIdOrAliasP
 	return req, nil
 }
 
+// NewItemUnpublishRequest generates requests for ItemUnpublish
+func NewItemUnpublishRequest(server string, workspaceIdOrAlias WorkspaceIdOrAliasParam, projectIdOrAlias ProjectIdOrAliasParam, modelIdOrKey ModelIdOrKeyParam, itemId ItemIdParam, params *ItemUnpublishParams) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithLocation("simple", false, "workspaceIdOrAlias", runtime.ParamLocationPath, workspaceIdOrAlias)
+	if err != nil {
+		return nil, err
+	}
+
+	var pathParam1 string
+
+	pathParam1, err = runtime.StyleParamWithLocation("simple", false, "projectIdOrAlias", runtime.ParamLocationPath, projectIdOrAlias)
+	if err != nil {
+		return nil, err
+	}
+
+	var pathParam2 string
+
+	pathParam2, err = runtime.StyleParamWithLocation("simple", false, "modelIdOrKey", runtime.ParamLocationPath, modelIdOrKey)
+	if err != nil {
+		return nil, err
+	}
+
+	var pathParam3 string
+
+	pathParam3, err = runtime.StyleParamWithLocation("simple", false, "itemId", runtime.ParamLocationPath, itemId)
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/%s/projects/%s/models/%s/items/%s/unpublish", pathParam0, pathParam1, pathParam2, pathParam3)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+		queryValues := queryURL.Query()
+
+		if params.Asset != nil {
+
+			if queryFrag, err := runtime.StyleParamWithLocation("form", true, "asset", runtime.ParamLocationQuery, *params.Asset); err != nil {
+				return nil, err
+			} else if parsed, err := url.ParseQuery(queryFrag); err != nil {
+				return nil, err
+			} else {
+				for k, v := range parsed {
+					for _, v2 := range v {
+						queryValues.Add(k, v2)
+					}
+				}
+			}
+
+		}
+
+		queryURL.RawQuery = queryValues.Encode()
+	}
+
+	req, err := http.NewRequest("POST", queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
 // NewMetadataSchemaByModelAsJSONRequest generates requests for MetadataSchemaByModelAsJSON
 func NewMetadataSchemaByModelAsJSONRequest(server string, workspaceIdOrAlias WorkspaceIdOrAliasParam, projectIdOrAlias ProjectIdOrAliasParam, modelIdOrKey ModelIdOrKeyParam) (*http.Request, error) {
 	var err error
@@ -5879,6 +5999,9 @@ type ClientWithResponsesInterface interface {
 
 	// ItemPublishWithResponse request
 	ItemPublishWithResponse(ctx context.Context, workspaceIdOrAlias WorkspaceIdOrAliasParam, projectIdOrAlias ProjectIdOrAliasParam, modelIdOrKey ModelIdOrKeyParam, itemId ItemIdParam, params *ItemPublishParams, reqEditors ...RequestEditorFn) (*ItemPublishResponse, error)
+
+	// ItemUnpublishWithResponse request
+	ItemUnpublishWithResponse(ctx context.Context, workspaceIdOrAlias WorkspaceIdOrAliasParam, projectIdOrAlias ProjectIdOrAliasParam, modelIdOrKey ModelIdOrKeyParam, itemId ItemIdParam, params *ItemUnpublishParams, reqEditors ...RequestEditorFn) (*ItemUnpublishResponse, error)
 
 	// MetadataSchemaByModelAsJSONWithResponse request
 	MetadataSchemaByModelAsJSONWithResponse(ctx context.Context, workspaceIdOrAlias WorkspaceIdOrAliasParam, projectIdOrAlias ProjectIdOrAliasParam, modelIdOrKey ModelIdOrKeyParam, reqEditors ...RequestEditorFn) (*MetadataSchemaByModelAsJSONResponse, error)
@@ -6589,6 +6712,7 @@ type ModelImportResponse struct {
 		NewFields     *[]SchemaField `json:"newFields,omitempty"`
 		UpdatedCount  *int           `json:"updatedCount,omitempty"`
 	}
+	JSON400 *FieldValidationError
 }
 
 // Status returns HTTPResponse.Status
@@ -6638,6 +6762,7 @@ type ItemCreateResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
 	JSON200      *VersionedItem
+	JSON400      *FieldValidationError
 }
 
 // Status returns HTTPResponse.Status
@@ -6775,6 +6900,7 @@ type ItemUpdateResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
 	JSON200      *VersionedItem
+	JSON400      *FieldValidationError
 }
 
 // Status returns HTTPResponse.Status
@@ -6901,6 +7027,28 @@ func (r ItemPublishResponse) Status() string {
 
 // StatusCode returns HTTPResponse.StatusCode
 func (r ItemPublishResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+type ItemUnpublishResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON200      *VersionedItem
+}
+
+// Status returns HTTPResponse.Status
+func (r ItemUnpublishResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ItemUnpublishResponse) StatusCode() int {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.StatusCode
 	}
@@ -7548,6 +7696,15 @@ func (c *ClientWithResponses) ItemPublishWithResponse(ctx context.Context, works
 		return nil, err
 	}
 	return ParseItemPublishResponse(rsp)
+}
+
+// ItemUnpublishWithResponse request returning *ItemUnpublishResponse
+func (c *ClientWithResponses) ItemUnpublishWithResponse(ctx context.Context, workspaceIdOrAlias WorkspaceIdOrAliasParam, projectIdOrAlias ProjectIdOrAliasParam, modelIdOrKey ModelIdOrKeyParam, itemId ItemIdParam, params *ItemUnpublishParams, reqEditors ...RequestEditorFn) (*ItemUnpublishResponse, error) {
+	rsp, err := c.ItemUnpublish(ctx, workspaceIdOrAlias, projectIdOrAlias, modelIdOrKey, itemId, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseItemUnpublishResponse(rsp)
 }
 
 // MetadataSchemaByModelAsJSONWithResponse request returning *MetadataSchemaByModelAsJSONResponse
@@ -8424,6 +8581,13 @@ func ParseModelImportResponse(rsp *http.Response) (*ModelImportResponse, error) 
 		}
 		response.JSON200 = &dest
 
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest FieldValidationError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
 	}
 
 	return response, nil
@@ -8480,6 +8644,13 @@ func ParseItemCreateResponse(rsp *http.Response) (*ItemCreateResponse, error) {
 			return nil, err
 		}
 		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest FieldValidationError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
 
 	}
 
@@ -8624,6 +8795,13 @@ func ParseItemUpdateResponse(rsp *http.Response) (*ItemUpdateResponse, error) {
 		}
 		response.JSON200 = &dest
 
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest FieldValidationError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
 	}
 
 	return response, nil
@@ -8746,6 +8924,32 @@ func ParseItemPublishResponse(rsp *http.Response) (*ItemPublishResponse, error) 
 	}
 
 	response := &ItemPublishResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest VersionedItem
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseItemUnpublishResponse parses an HTTP response from a ItemUnpublishWithResponse call
+func ParseItemUnpublishResponse(rsp *http.Response) (*ItemUnpublishResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ItemUnpublishResponse{
 		Body:         bodyBytes,
 		HTTPResponse: rsp,
 	}

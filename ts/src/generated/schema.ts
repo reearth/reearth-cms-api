@@ -671,6 +671,35 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/{workspaceIdOrAlias}/projects/{projectIdOrAlias}/models/{modelIdOrKey}/items/{itemId}/unpublish": {
+        parameters: {
+            query?: {
+                /** @description Specifies whether asset data are embedded in the results */
+                asset?: components["parameters"]["assetParam"];
+            };
+            header?: never;
+            path: {
+                /** @description ID or alias of the workspace */
+                workspaceIdOrAlias: components["parameters"]["workspaceIdOrAliasParam"];
+                /** @description ID or alias of the project */
+                projectIdOrAlias: components["parameters"]["projectIdOrAliasParam"];
+                /** @description ID or key of the model in the project */
+                modelIdOrKey: components["parameters"]["modelIdOrKeyParam"];
+                /** @description ID of the selected item */
+                itemId: components["parameters"]["itemIdParam"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** unpublish item */
+        post: operations["ItemUnpublish"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/{workspaceIdOrAlias}/projects/{projectIdOrAlias}/models/{modelIdOrKey}/items/filter": {
         parameters: {
             query?: never;
@@ -817,6 +846,7 @@ export interface components {
         };
         apiKey: {
             description?: string;
+            /** Format: api-key-id */
             id: string;
             key: string;
             name: string;
@@ -829,10 +859,12 @@ export interface components {
             /** Format: date-time */
             createdAt: string;
             file?: components["schemas"]["file"];
+            /** Format: asset-id */
             id: string;
             name?: string;
             /** @enum {string} */
             previewType?: "image" | "image_svg" | "geo" | "geo_3d_Tiles" | "geo_mvt" | "model_3d" | "csv" | "unknown";
+            /** Format: project-id */
             projectId: string;
             public: boolean;
             totalSize?: number;
@@ -845,10 +877,11 @@ export interface components {
         comment: {
             authorId?: string;
             /** @enum {string} */
-            authorType?: "user" | "integrtaion";
+            authorType?: "user" | "integration";
             content?: string;
             /** Format: date-time */
             createdAt?: string;
+            /** Format: comment-id */
             id?: string;
         };
         condition: {
@@ -898,16 +931,27 @@ export interface components {
             };
         };
         field: {
+            /** Format: item-group-id */
             group?: string;
+            /** Format: field-id */
             id?: string;
             key?: string;
             type?: components["schemas"]["valueType"];
             value?: unknown;
         };
         fieldSelector: {
+            /** Format: field-id */
             fieldId?: string;
             /** @enum {string} */
             type?: "id" | "creationDate" | "creationUser" | "modificationDate" | "modificationUser" | "status" | "field" | "metaField";
+        };
+        fieldValidationErrorDetail: {
+            /** @description The validation error code, for example INVALID_GEO_STRUCTURE or UNIQUE_VIOLATION */
+            code: string;
+            /** @description Why the value is invalid */
+            detail?: string;
+            /** @description The key of the field, with the index of the value for a multiple field, for example "title[1]" */
+            field?: string;
         };
         file: {
             children?: components["schemas"]["file"][];
@@ -919,22 +963,29 @@ export interface components {
         group: {
             description: string;
             fields: components["schemas"]["schemaField"][];
+            /** Format: group-id */
             id: string;
             key: string;
             name: string;
+            /** Format: project-id */
             projectId: string;
             schema: components["schemas"]["schema"];
+            /** Format: schema-id */
             schemaId: string;
         };
         item: {
             /** Format: date-time */
             createdAt?: string;
             fields?: components["schemas"]["field"][];
+            /** Format: item-id */
             id?: string;
             isMetadata?: boolean;
             metadataFields?: components["schemas"]["field"][];
+            /** Format: item-id */
             metadataItemId?: string;
+            /** Format: model-id */
             modelId?: string;
+            /** Format: item-id */
             originalItemId?: string;
             referencedItems?: components["schemas"]["item"][];
             /** Format: date-time */
@@ -944,15 +995,19 @@ export interface components {
             /** Format: date-time */
             createdAt?: string;
             description?: string;
+            /** Format: model-id */
             id?: string;
             key?: string;
             /** Format: date-time */
             lastModified?: string;
             metadataSchema?: components["schemas"]["schema"];
+            /** Format: schema-id */
             metadataSchemaId?: string;
             name?: string;
+            /** Format: project-id */
             projectId?: string;
             schema?: components["schemas"]["schema"];
+            /** Format: schema-id */
             schemaId?: string;
             /** Format: date-time */
             updatedAt?: string;
@@ -963,6 +1018,7 @@ export interface components {
             /** Format: date-time */
             createdAt: string;
             description: string;
+            /** Format: project-id */
             id: string;
             license: string;
             name: string;
@@ -970,6 +1026,7 @@ export interface components {
             requestRoles?: components["schemas"]["projectRequestRole"][];
             /** Format: date-time */
             updatedAt: string;
+            /** Format: workspace-id */
             workspaceId: string;
         };
         /** @enum {string} */
@@ -988,11 +1045,15 @@ export interface components {
             /** Format: date-time */
             createdAt?: string;
             fields?: components["schemas"]["schemaField"][];
+            /** Format: schema-id */
             id?: string;
+            /** Format: project-id */
             projectId?: string;
+            /** Format: field-id */
             titleField?: string;
         };
         schemaField: {
+            /** Format: field-id */
             id: string;
             key: string;
             multiple: boolean;
@@ -1002,11 +1063,12 @@ export interface components {
         };
         tagResponse: {
             color?: string;
+            /** Format: tag-id */
             id?: string;
             name?: string;
         };
         /** @enum {string} */
-        valueType: "text" | "textArea" | "richText" | "markdown" | "checkbox" | "asset" | "date" | "bool" | "select" | "integer" | "number" | "reference" | "url" | "group" | "tag" | "geometryObject" | "geometryEditor";
+        valueType: "text" | "textArea" | "richText" | "markdown" | "checkbox" | "asset" | "date" | "bool" | "select" | "integer" | "number" | "reference" | "url" | "group" | "tag" | "geometryObject" | "geometryEditor" | "geometry";
         version: {
             parents?: string[];
             refs?: string[];
@@ -1018,6 +1080,20 @@ export interface components {
         };
     };
     responses: {
+        /** @description Invalid request parameter value. When fields fail validation, details tells which fields failed and why. */
+        FieldValidationError: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": {
+                    /** @description The fields that failed validation */
+                    details?: components["schemas"]["fieldValidationErrorDetail"][];
+                    /** @description The error message */
+                    error: string;
+                };
+            };
+        };
         /** @description The requested resource was not found */
         NotFoundError: {
             headers: {
@@ -1263,6 +1339,7 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
+                        /** Format: project-id */
                         id: string;
                     };
                 };
@@ -1577,6 +1654,7 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
+                        /** Format: asset-id */
                         id?: string;
                     };
                 };
@@ -1714,6 +1792,7 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
+                        /** Format: comment-id */
                         id?: string;
                     };
                 };
@@ -2162,6 +2241,7 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
+                        /** Format: group-id */
                         id?: string;
                     };
                 };
@@ -2434,6 +2514,7 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
+                        /** Format: model-id */
                         id: string;
                     };
                 };
@@ -2587,6 +2668,7 @@ export interface operations {
             content: {
                 "application/json": {
                     asBackground?: boolean;
+                    /** Format: asset-id */
                     assetId: string;
                     /** @enum {string} */
                     format: "geoJson" | "json";
@@ -2618,19 +2700,14 @@ export interface operations {
                         ignoredCount?: number;
                         insertedCount?: number;
                         itemsCount?: number;
+                        /** Format: model-id */
                         modelId?: string;
                         newFields?: components["schemas"]["schemaField"][];
                         updatedCount?: number;
                     };
                 };
             };
-            /** @description Invalid request parameter value */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
+            400: components["responses"]["FieldValidationError"];
             401: components["responses"]["UnauthorizedError"];
             /** @description Not found */
             404: {
@@ -2749,13 +2826,7 @@ export interface operations {
                     "application/json": components["schemas"]["versionedItem"];
                 };
             };
-            /** @description Invalid request parameter value */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
+            400: components["responses"]["FieldValidationError"];
             401: components["responses"]["UnauthorizedError"];
             /** @description Not found */
             404: {
@@ -2959,6 +3030,7 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
+                        /** Format: item-id */
                         id?: string;
                     };
                 };
@@ -3015,13 +3087,7 @@ export interface operations {
                     "application/json": components["schemas"]["versionedItem"];
                 };
             };
-            /** @description Invalid request parameter value */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
+            400: components["responses"]["FieldValidationError"];
             401: components["responses"]["UnauthorizedError"];
             /** @description Not found */
             404: {
@@ -3161,6 +3227,7 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
+                        /** Format: comment-id */
                         id?: string;
                     };
                 };
@@ -3256,6 +3323,53 @@ export interface operations {
         requestBody?: never;
         responses: {
             /** @description the published item */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["versionedItem"];
+                };
+            };
+            /** @description Invalid request parameter value */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["UnauthorizedError"];
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ItemUnpublish: {
+        parameters: {
+            query?: {
+                /** @description Specifies whether asset data are embedded in the results */
+                asset?: components["parameters"]["assetParam"];
+            };
+            header?: never;
+            path: {
+                /** @description ID or alias of the workspace */
+                workspaceIdOrAlias: components["parameters"]["workspaceIdOrAliasParam"];
+                /** @description ID or alias of the project */
+                projectIdOrAlias: components["parameters"]["projectIdOrAliasParam"];
+                /** @description ID or key of the model in the project */
+                modelIdOrKey: components["parameters"]["modelIdOrKeyParam"];
+                /** @description ID of the selected item */
+                itemId: components["parameters"]["itemIdParam"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description the unpublished item */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -3530,6 +3644,7 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
+                        /** Format: field-id */
                         id?: string;
                     };
                 };
