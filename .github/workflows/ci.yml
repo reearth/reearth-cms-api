@@ -12,15 +12,15 @@ jobs:
       ts: ${{ steps.ts.outputs.any_changed }}
     steps:
       - name: Harden Runner
-        uses: step-security/harden-runner@fe104658747b27e96e4f7e80cd0a94068e53901d # v2.16.1
+        uses: step-security/harden-runner@v2.16.1
         with:
           egress-policy: audit
-      - uses: actions/checkout@a37ce9120846195fa4ece8f58b268e6043cb2f26 # v3
+      - uses: actions/checkout@v3.7.0
         with:
           fetch-depth: 0
       - name: changed files for go
         id: go
-        uses: step-security/changed-files@3dbe17c78367e7d60f00d78ae6781a35be47b4a1 # v45.0.1
+        uses: step-security/changed-files@v45.0.1
         with:
           files: |
             go/
@@ -28,7 +28,7 @@ jobs:
             .github/workflows/ci-go.yml
       - name: changed files for ts
         id: ts
-        uses: step-security/changed-files@3dbe17c78367e7d60f00d78ae6781a35be47b4a1 # v45.0.1
+        uses: step-security/changed-files@v45.0.1
         with:
           files: |
             ts/
@@ -50,7 +50,7 @@ jobs:
     if: '!failure()'
     steps:
       - name: Harden Runner
-        uses: step-security/harden-runner@fe104658747b27e96e4f7e80cd0a94068e53901d # v2.16.1
+        uses: step-security/harden-runner@v2.16.1
         with:
           egress-policy: audit
       - run: echo "OK"
