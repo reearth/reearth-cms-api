@@ -1213,12 +1213,6 @@ type ClientInterface interface {
 
 	AssetCommentUpdate(ctx context.Context, workspaceIdOrAlias WorkspaceIdOrAliasParam, projectIdOrAlias ProjectIdOrAliasParam, assetId AssetIdParam, commentId CommentIdParam, body AssetCommentUpdateJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
-	// AssetPublish request
-	AssetPublish(ctx context.Context, workspaceIdOrAlias WorkspaceIdOrAliasParam, projectIdOrAlias ProjectIdOrAliasParam, assetId AssetIdParam, reqEditors ...RequestEditorFn) (*http.Response, error)
-
-	// AssetUnpublish request
-	AssetUnpublish(ctx context.Context, workspaceIdOrAlias WorkspaceIdOrAliasParam, projectIdOrAlias ProjectIdOrAliasParam, assetId AssetIdParam, reqEditors ...RequestEditorFn) (*http.Response, error)
-
 	// AssetContentGet request
 	AssetContentGet(ctx context.Context, workspaceIdOrAlias WorkspaceIdOrAliasParam, projectIdOrAlias ProjectIdOrAliasParam, uuid1 string, uuid2 string, filename string, reqEditors ...RequestEditorFn) (*http.Response, error)
 
@@ -1596,30 +1590,6 @@ func (c *Client) AssetCommentUpdateWithBody(ctx context.Context, workspaceIdOrAl
 
 func (c *Client) AssetCommentUpdate(ctx context.Context, workspaceIdOrAlias WorkspaceIdOrAliasParam, projectIdOrAlias ProjectIdOrAliasParam, assetId AssetIdParam, commentId CommentIdParam, body AssetCommentUpdateJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewAssetCommentUpdateRequest(c.Server, workspaceIdOrAlias, projectIdOrAlias, assetId, commentId, body)
-	if err != nil {
-		return nil, err
-	}
-	req = req.WithContext(ctx)
-	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
-		return nil, err
-	}
-	return c.Client.Do(req)
-}
-
-func (c *Client) AssetPublish(ctx context.Context, workspaceIdOrAlias WorkspaceIdOrAliasParam, projectIdOrAlias ProjectIdOrAliasParam, assetId AssetIdParam, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewAssetPublishRequest(c.Server, workspaceIdOrAlias, projectIdOrAlias, assetId)
-	if err != nil {
-		return nil, err
-	}
-	req = req.WithContext(ctx)
-	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
-		return nil, err
-	}
-	return c.Client.Do(req)
-}
-
-func (c *Client) AssetUnpublish(ctx context.Context, workspaceIdOrAlias WorkspaceIdOrAliasParam, projectIdOrAlias ProjectIdOrAliasParam, assetId AssetIdParam, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewAssetUnpublishRequest(c.Server, workspaceIdOrAlias, projectIdOrAlias, assetId)
 	if err != nil {
 		return nil, err
 	}
@@ -3172,102 +3142,6 @@ func NewAssetCommentUpdateRequestWithBody(server string, workspaceIdOrAlias Work
 	}
 
 	req.Header.Add("Content-Type", contentType)
-
-	return req, nil
-}
-
-// NewAssetPublishRequest generates requests for AssetPublish
-func NewAssetPublishRequest(server string, workspaceIdOrAlias WorkspaceIdOrAliasParam, projectIdOrAlias ProjectIdOrAliasParam, assetId AssetIdParam) (*http.Request, error) {
-	var err error
-
-	var pathParam0 string
-
-	pathParam0, err = runtime.StyleParamWithLocation("simple", false, "workspaceIdOrAlias", runtime.ParamLocationPath, workspaceIdOrAlias)
-	if err != nil {
-		return nil, err
-	}
-
-	var pathParam1 string
-
-	pathParam1, err = runtime.StyleParamWithLocation("simple", false, "projectIdOrAlias", runtime.ParamLocationPath, projectIdOrAlias)
-	if err != nil {
-		return nil, err
-	}
-
-	var pathParam2 string
-
-	pathParam2, err = runtime.StyleParamWithLocation("simple", false, "assetId", runtime.ParamLocationPath, assetId)
-	if err != nil {
-		return nil, err
-	}
-
-	serverURL, err := url.Parse(server)
-	if err != nil {
-		return nil, err
-	}
-
-	operationPath := fmt.Sprintf("/%s/projects/%s/assets/%s/publish", pathParam0, pathParam1, pathParam2)
-	if operationPath[0] == '/' {
-		operationPath = "." + operationPath
-	}
-
-	queryURL, err := serverURL.Parse(operationPath)
-	if err != nil {
-		return nil, err
-	}
-
-	req, err := http.NewRequest("POST", queryURL.String(), nil)
-	if err != nil {
-		return nil, err
-	}
-
-	return req, nil
-}
-
-// NewAssetUnpublishRequest generates requests for AssetUnpublish
-func NewAssetUnpublishRequest(server string, workspaceIdOrAlias WorkspaceIdOrAliasParam, projectIdOrAlias ProjectIdOrAliasParam, assetId AssetIdParam) (*http.Request, error) {
-	var err error
-
-	var pathParam0 string
-
-	pathParam0, err = runtime.StyleParamWithLocation("simple", false, "workspaceIdOrAlias", runtime.ParamLocationPath, workspaceIdOrAlias)
-	if err != nil {
-		return nil, err
-	}
-
-	var pathParam1 string
-
-	pathParam1, err = runtime.StyleParamWithLocation("simple", false, "projectIdOrAlias", runtime.ParamLocationPath, projectIdOrAlias)
-	if err != nil {
-		return nil, err
-	}
-
-	var pathParam2 string
-
-	pathParam2, err = runtime.StyleParamWithLocation("simple", false, "assetId", runtime.ParamLocationPath, assetId)
-	if err != nil {
-		return nil, err
-	}
-
-	serverURL, err := url.Parse(server)
-	if err != nil {
-		return nil, err
-	}
-
-	operationPath := fmt.Sprintf("/%s/projects/%s/assets/%s/unpublish", pathParam0, pathParam1, pathParam2)
-	if operationPath[0] == '/' {
-		operationPath = "." + operationPath
-	}
-
-	queryURL, err := serverURL.Parse(operationPath)
-	if err != nil {
-		return nil, err
-	}
-
-	req, err := http.NewRequest("POST", queryURL.String(), nil)
-	if err != nil {
-		return nil, err
-	}
 
 	return req, nil
 }
@@ -5894,12 +5768,6 @@ type ClientWithResponsesInterface interface {
 
 	AssetCommentUpdateWithResponse(ctx context.Context, workspaceIdOrAlias WorkspaceIdOrAliasParam, projectIdOrAlias ProjectIdOrAliasParam, assetId AssetIdParam, commentId CommentIdParam, body AssetCommentUpdateJSONRequestBody, reqEditors ...RequestEditorFn) (*AssetCommentUpdateResponse, error)
 
-	// AssetPublishWithResponse request
-	AssetPublishWithResponse(ctx context.Context, workspaceIdOrAlias WorkspaceIdOrAliasParam, projectIdOrAlias ProjectIdOrAliasParam, assetId AssetIdParam, reqEditors ...RequestEditorFn) (*AssetPublishResponse, error)
-
-	// AssetUnpublishWithResponse request
-	AssetUnpublishWithResponse(ctx context.Context, workspaceIdOrAlias WorkspaceIdOrAliasParam, projectIdOrAlias ProjectIdOrAliasParam, assetId AssetIdParam, reqEditors ...RequestEditorFn) (*AssetUnpublishResponse, error)
-
 	// AssetContentGetWithResponse request
 	AssetContentGetWithResponse(ctx context.Context, workspaceIdOrAlias WorkspaceIdOrAliasParam, projectIdOrAlias ProjectIdOrAliasParam, uuid1 string, uuid2 string, filename string, reqEditors ...RequestEditorFn) (*AssetContentGetResponse, error)
 
@@ -6374,50 +6242,6 @@ func (r AssetCommentUpdateResponse) Status() string {
 
 // StatusCode returns HTTPResponse.StatusCode
 func (r AssetCommentUpdateResponse) StatusCode() int {
-	if r.HTTPResponse != nil {
-		return r.HTTPResponse.StatusCode
-	}
-	return 0
-}
-
-type AssetPublishResponse struct {
-	Body         []byte
-	HTTPResponse *http.Response
-	JSON200      *Asset
-}
-
-// Status returns HTTPResponse.Status
-func (r AssetPublishResponse) Status() string {
-	if r.HTTPResponse != nil {
-		return r.HTTPResponse.Status
-	}
-	return http.StatusText(0)
-}
-
-// StatusCode returns HTTPResponse.StatusCode
-func (r AssetPublishResponse) StatusCode() int {
-	if r.HTTPResponse != nil {
-		return r.HTTPResponse.StatusCode
-	}
-	return 0
-}
-
-type AssetUnpublishResponse struct {
-	Body         []byte
-	HTTPResponse *http.Response
-	JSON200      *Asset
-}
-
-// Status returns HTTPResponse.Status
-func (r AssetUnpublishResponse) Status() string {
-	if r.HTTPResponse != nil {
-		return r.HTTPResponse.Status
-	}
-	return http.StatusText(0)
-}
-
-// StatusCode returns HTTPResponse.StatusCode
-func (r AssetUnpublishResponse) StatusCode() int {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.StatusCode
 	}
@@ -7358,24 +7182,6 @@ func (c *ClientWithResponses) AssetCommentUpdateWithResponse(ctx context.Context
 	return ParseAssetCommentUpdateResponse(rsp)
 }
 
-// AssetPublishWithResponse request returning *AssetPublishResponse
-func (c *ClientWithResponses) AssetPublishWithResponse(ctx context.Context, workspaceIdOrAlias WorkspaceIdOrAliasParam, projectIdOrAlias ProjectIdOrAliasParam, assetId AssetIdParam, reqEditors ...RequestEditorFn) (*AssetPublishResponse, error) {
-	rsp, err := c.AssetPublish(ctx, workspaceIdOrAlias, projectIdOrAlias, assetId, reqEditors...)
-	if err != nil {
-		return nil, err
-	}
-	return ParseAssetPublishResponse(rsp)
-}
-
-// AssetUnpublishWithResponse request returning *AssetUnpublishResponse
-func (c *ClientWithResponses) AssetUnpublishWithResponse(ctx context.Context, workspaceIdOrAlias WorkspaceIdOrAliasParam, projectIdOrAlias ProjectIdOrAliasParam, assetId AssetIdParam, reqEditors ...RequestEditorFn) (*AssetUnpublishResponse, error) {
-	rsp, err := c.AssetUnpublish(ctx, workspaceIdOrAlias, projectIdOrAlias, assetId, reqEditors...)
-	if err != nil {
-		return nil, err
-	}
-	return ParseAssetUnpublishResponse(rsp)
-}
-
 // AssetContentGetWithResponse request returning *AssetContentGetResponse
 func (c *ClientWithResponses) AssetContentGetWithResponse(ctx context.Context, workspaceIdOrAlias WorkspaceIdOrAliasParam, projectIdOrAlias ProjectIdOrAliasParam, uuid1 string, uuid2 string, filename string, reqEditors ...RequestEditorFn) (*AssetContentGetResponse, error) {
 	rsp, err := c.AssetContentGet(ctx, workspaceIdOrAlias, projectIdOrAlias, uuid1, uuid2, filename, reqEditors...)
@@ -8175,58 +7981,6 @@ func ParseAssetCommentUpdateResponse(rsp *http.Response) (*AssetCommentUpdateRes
 	switch {
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
 		var dest Comment
-		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
-			return nil, err
-		}
-		response.JSON200 = &dest
-
-	}
-
-	return response, nil
-}
-
-// ParseAssetPublishResponse parses an HTTP response from a AssetPublishWithResponse call
-func ParseAssetPublishResponse(rsp *http.Response) (*AssetPublishResponse, error) {
-	bodyBytes, err := io.ReadAll(rsp.Body)
-	defer func() { _ = rsp.Body.Close() }()
-	if err != nil {
-		return nil, err
-	}
-
-	response := &AssetPublishResponse{
-		Body:         bodyBytes,
-		HTTPResponse: rsp,
-	}
-
-	switch {
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
-		var dest Asset
-		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
-			return nil, err
-		}
-		response.JSON200 = &dest
-
-	}
-
-	return response, nil
-}
-
-// ParseAssetUnpublishResponse parses an HTTP response from a AssetUnpublishWithResponse call
-func ParseAssetUnpublishResponse(rsp *http.Response) (*AssetUnpublishResponse, error) {
-	bodyBytes, err := io.ReadAll(rsp.Body)
-	defer func() { _ = rsp.Body.Close() }()
-	if err != nil {
-		return nil, err
-	}
-
-	response := &AssetUnpublishResponse{
-		Body:         bodyBytes,
-		HTTPResponse: rsp,
-	}
-
-	switch {
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
-		var dest Asset
 		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
