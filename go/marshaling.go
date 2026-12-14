@@ -72,10 +72,10 @@ func (d *Item) Unmarshal(i any) {
 
 			if f.Type.Kind() == reflect.Slice &&
 				(f.Type.Elem().Kind() == reflect.Struct ||
-					f.Type.Elem().Kind() == reflect.Ptr &&
+					f.Type.Elem().Kind() == reflect.Pointer &&
 						f.Type.Elem().Elem().Kind() == reflect.Struct) {
 				s := reflect.MakeSlice(f.Type, 0, len(groups))
-				isPointer := f.Type.Elem().Kind() == reflect.Ptr
+				isPointer := f.Type.Elem().Kind() == reflect.Pointer
 
 				for _, g := range groups {
 					var rv reflect.Value
@@ -260,8 +260,8 @@ func Marshal(src any, item *Item) {
 			}
 			value = v
 		} else if vft.Kind() == reflect.Slice && vf.Len() > 0 && (vft.Elem().Kind() == reflect.Struct ||
-			vft.Elem().Kind() == reflect.Ptr && vft.Elem().Elem().Kind() == reflect.Struct) {
-			isPointer := vft.Elem().Kind() == reflect.Ptr
+			vft.Elem().Kind() == reflect.Pointer && vft.Elem().Elem().Kind() == reflect.Struct) {
+			isPointer := vft.Elem().Kind() == reflect.Pointer
 
 			v := make([]string, 0, vf.Len())
 			for i := 0; i < cap(v); i++ {
@@ -297,8 +297,8 @@ func Marshal(src any, item *Item) {
 				value = v
 				ty = "group"
 			}
-		} else if vft.Kind() == reflect.Struct || vft.Kind() == reflect.Ptr && vft.Elem().Kind() == reflect.Struct {
-			isPointer := vft.Kind() == reflect.Ptr
+		} else if vft.Kind() == reflect.Struct || vft.Kind() == reflect.Pointer && vft.Elem().Kind() == reflect.Struct {
+			isPointer := vft.Kind() == reflect.Pointer
 			var v any
 			if isPointer {
 				v = vf.Interface()
