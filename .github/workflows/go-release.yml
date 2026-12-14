@@ -1,0 +1,127 @@
+# Releases the Go module github.com/reearth/reearth-cms-api/go.
+# Must be triggered manually from the GitHub Actions UI (Actions tab →
+# "Release Go module" → Run workflow) on the main branch.
+#
+# A Go module release is just a tag. Because the module lives in go/,
+# the tag must be prefixed: go/vX.Y.Z.
+#
+# The `go-release` environment gate requires a reviewer to approve before
+# the tag is created, preventing accidental releases.
+
+name: Release Go module
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version to release, without prefix (e.g. 1.2.0)"
+        required: true
+        type: string
+
+permissions:
+  contents: write # create the tag and GitHub Release
+
+concurrency:
+  group: go-release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    name: Test, tag and release
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: go-release
+    env:
+      VERSION: ${{ inputs.version }}
+    steps:
+      - name: Harden Runner
+        uses: step-security/harden-runner@v2.20.0
+        with:
+          egress-policy: audit
+
+      - uses: actions/checkout@v7.0.1
+        with:
+          fetch-depth: 0 # need existing tags
+
+      - name: Validate version
+        run: |
+          NUM='(0|[1-9][0-9]*)'
+          if ! [[ "$VERSION" =~ ^$NUM\.$NUM\.$NUM(-[0-9A-Za-z.-]+)?$ ]]; then
+            echo "::error::Version must be semver like 1.2.0 or 1.2.0-rc.1 (no 'v' or 'go/' prefix, no leading zeros)."
+            exit 1
+          fi
+          TAG="go/v$VERSION"
+          if git rev-parse -q --verify "refs/tags/$TAG" >/dev/null; then
+            echo "::error::Tag $TAG already exists."
+            exit 1
+          fi
+          # The major version must match the module path: v0/v1 need no
+          # suffix, v2+ need a /vN suffix.
+          MAJOR="${VERSION%%.*}"
+          MODULE_PATH="$(awk '$1 == "module" { print $2 }' go/go.mod)"
+          if [[ "$MODULE_PATH" =~ /v([0-9]+)$ ]]; then
+            MODULE_MAJOR="${BASH_REMATCH[1]}"
+          else
+            MODULE_MAJOR=""
+          fi
+          if [ "$MAJOR" -ge 2 ] && [ "$MODULE_MAJOR" != "$MAJOR" ]; then
+            echo "::error::v$MAJOR requires the module path in go/go.mod ($MODULE_PATH) to end in /v$MAJOR."
+            exit 1
+          fi
+          if [ "$MAJOR" -le 1 ] && [ -n "$MODULE_MAJOR" ]; then
+            echo "::error::v$MAJOR can't be released while the module path in go/go.mod ($MODULE_PATH) ends in /v$MODULE_MAJOR."
+            exit 1
+          fi
+          if [[ "$VERSION" == *-* ]]; then
+            echo "PRERELEASE=true" >> "$GITHUB_ENV"
+          fi
+          echo "TAG=$TAG" >> "$GITHUB_ENV"
+          echo "PREV_TAG=$(git tag --list 'go/v*' --sort=-v:refname | head -n1)" >> "$GITHUB_ENV"
+
+      - uses: actions/setup-go@v5.6.0
+        with:
+          go-version-file: "go/go.mod"
+          check-latest: true
+          cache-dependency-path: go/go.sum
+
+      - name: Check go.mod is tidy and generated code is up to date
+        # Don't tag a client that is out of date with schemas/integration.yml.
+        working-directory: go
+        run: |
+          go mod tidy
+          go generate ./...
+          if [ -n "$(git status --porcelain)" ]; then
+            echo "::error::go mod tidy or go generate changed files. Run them locally and commit the result."
+            git status --porcelain
+            git diff
+            exit 1
+          fi
+
+      - name: Test
+        # A tag cached by the Go proxy can't be changed, so don't release broken code.
+        working-directory: go
+        run: go test ./...
+
+      - name: Create tag and GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          ARGS=(--target "$GITHUB_SHA" --title "Go $TAG" --generate-notes --latest=false)
+          if [ -n "$PREV_TAG" ]; then
+            ARGS+=(--notes-start-tag "$PREV_TAG")
+          fi
+          if [ "${PRERELEASE:-}" = "true" ]; then
+            ARGS+=(--prerelease)
+          fi
+          gh release create "$TAG" "${ARGS[@]}"
+
+      - name: Warm the Go module proxy
+        # Makes the new version visible on proxy.golang.org / pkg.go.dev right away.
+        run: |
+          cd "$(mktemp -d)"
+          for i in 1 2 3 4 5; do
+            GOPROXY=https://proxy.golang.org GOFLAGS=-mod=mod \
+              go list -m "github.com/reearth/reearth-cms-api/go@v$VERSION" && exit 0
+            sleep 10
+          done
+          echo "::warning::Proxy didn't pick up v$VERSION yet; it will on first fetch."
