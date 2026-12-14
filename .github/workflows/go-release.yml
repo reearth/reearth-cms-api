@@ -45,8 +45,9 @@ jobs:
 
       - name: Validate version
         run: |
-          if ! [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]; then
-            echo "::error::Version must look like 1.2.0 (no 'v' or 'go/' prefix)."
+          NUM='(0|[1-9][0-9]*)'
+          if ! [[ "$VERSION" =~ ^$NUM\.$NUM\.$NUM(-[0-9A-Za-z.-]+)?$ ]]; then
+            echo "::error::Version must be semver like 1.2.0 or 1.2.0-rc.1 (no 'v' or 'go/' prefix, no leading zeros)."
             exit 1
           fi
           TAG="go/v$VERSION"
@@ -54,10 +55,25 @@ jobs:
             echo "::error::Tag $TAG already exists."
             exit 1
           fi
+          # The major version must match the module path: v0/v1 need no
+          # suffix, v2+ need a /vN suffix.
           MAJOR="${VERSION%%.*}"
-          if [ "$MAJOR" -ge 2 ] && ! grep -q "^module .*/v$MAJOR$" go/go.mod; then
-            echo "::error::v$MAJOR requires the module path in go/go.mod to end in /v$MAJOR."
+          MODULE_PATH="$(awk '$1 == "module" { print $2 }' go/go.mod)"
+          if [[ "$MODULE_PATH" =~ /v([0-9]+)$ ]]; then
+            MODULE_MAJOR="${BASH_REMATCH[1]}"
+          else
+            MODULE_MAJOR=""
+          fi
+          if [ "$MAJOR" -ge 2 ] && [ "$MODULE_MAJOR" != "$MAJOR" ]; then
+            echo "::error::v$MAJOR requires the module path in go/go.mod ($MODULE_PATH) to end in /v$MAJOR."
             exit 1
+          fi
+          if [ "$MAJOR" -le 1 ] && [ -n "$MODULE_MAJOR" ]; then
+            echo "::error::v$MAJOR can't be released while the module path in go/go.mod ($MODULE_PATH) ends in /v$MODULE_MAJOR."
+            exit 1
+          fi
+          if [[ "$VERSION" == *-* ]]; then
+            echo "PRERELEASE=true" >> "$GITHUB_ENV"
           fi
           echo "TAG=$TAG" >> "$GITHUB_ENV"
           echo "PREV_TAG=$(git tag --list 'go/v*' --sort=-v:refname | head -n1)" >> "$GITHUB_ENV"
@@ -74,7 +90,12 @@ jobs:
         run: |
           go mod tidy
           go generate ./...
-          git diff --exit-code
+          if [ -n "$(git status --porcelain)" ]; then
+            echo "::error::go mod tidy or go generate changed files. Run them locally and commit the result."
+            git status --porcelain
+            git diff
+            exit 1
+          fi
 
       - name: Test
         # A tag cached by the Go proxy can't be changed, so don't release broken code.
@@ -88,6 +109,9 @@ jobs:
           ARGS=(--target "$GITHUB_SHA" --title "Go $TAG" --generate-notes --latest=false)
           if [ -n "$PREV_TAG" ]; then
             ARGS+=(--notes-start-tag "$PREV_TAG")
+          fi
+          if [ "${PRERELEASE:-}" = "true" ]; then
+            ARGS+=(--prerelease)
           fi
           gh release create "$TAG" "${ARGS[@]}"
 
