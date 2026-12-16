@@ -147,6 +147,9 @@ type Item struct {
 	IsMetadata      bool      `json:"isMetadata,omitempty"`
 	CreatedAt       time.Time `json:"createdAt,omitempty"`
 	UpdatedAt       time.Time `json:"updatedAt,omitempty"`
+	// Version is the version of the item when it was read from the API.
+	// Pass it to UpdateItemWithVersion to update the item only if it has not changed since.
+	Version string `json:"version,omitempty"`
 }
 
 func (i *Item) Clone() *Item {
@@ -157,6 +160,8 @@ func (i *Item) Clone() *Item {
 		ID:      i.ID,
 		ModelID: i.ModelID,
 		Fields:  slices.Clone(i.Fields),
+		// kept so that an update from a clone still checks the version
+		Version: i.Version,
 	}
 }
 

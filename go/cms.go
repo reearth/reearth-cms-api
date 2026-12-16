@@ -20,6 +20,11 @@ import (
 
 var ErrNotFound = errors.New("not found")
 
+// ErrConflict is returned when the server answers 409 Conflict, e.g. when an item
+// has changed since the version passed to UpdateItemWithVersion. Check it with
+// errors.Is; the error text still carries the status code and the response body.
+var ErrConflict = errors.New("conflict")
+
 // ErrModelRequired is returned when an item operation is called without a model
 // on a client configured with WithWorkspace. The workspace-scoped API only routes
 // items under /{workspace}/projects/{project}/models/{model}/items/{item}, so use
@@ -42,6 +47,7 @@ type Interface interface {
 	CreateItem(ctx context.Context, modelID string, fields []*Field, metadataFields []*Field) (*Item, error)
 	CreateItemByKey(ctx context.Context, projectID, modelID string, fields []*Field, metadataFields []*Field) (*Item, error)
 	UpdateItem(ctx context.Context, itemID string, fields []*Field, metadataFields []*Field) (*Item, error)
+	UpdateItemWithVersion(ctx context.Context, itemID string, fields []*Field, metadataFields []*Field, version string) (*Item, error)
 	DeleteItem(ctx context.Context, itemID string) error
 	Asset(ctx context.Context, id string) (*Asset, error)
 	UploadAsset(ctx context.Context, projectID, url string) (string, error)
@@ -554,12 +560,27 @@ func (c *CMS) CreateItemByKey(ctx context.Context, projectID, modelID string, fi
 // UpdateItem updates an item.
 // With a workspace, it returns ErrModelRequired; use UpdateItemByModel instead.
 func (c *CMS) UpdateItem(ctx context.Context, itemID string, fields []*Field, metadataFields []*Field) (*Item, error) {
-	return c.UpdateItemByModel(ctx, "", itemID, fields, metadataFields)
+	return c.UpdateItemByModelWithVersion(ctx, "", itemID, fields, metadataFields, "")
+}
+
+// UpdateItemWithVersion updates an item only if it is still at the given version.
+// version is the Version of the item as it was last read (Item.Version). If the
+// item has changed since, nothing is updated and the error matches ErrConflict
+// (errors.Is). With an empty version it behaves exactly like UpdateItem.
+// With a workspace, it returns ErrModelRequired; use UpdateItemByModelWithVersion instead.
+func (c *CMS) UpdateItemWithVersion(ctx context.Context, itemID string, fields []*Field, metadataFields []*Field, version string) (*Item, error) {
+	return c.UpdateItemByModelWithVersion(ctx, "", itemID, fields, metadataFields, version)
 }
 
 // UpdateItemByModel updates an item by model ID or key and item ID.
 // The model is required with a workspace and ignored without one.
 func (c *CMS) UpdateItemByModel(ctx context.Context, modelIDOrKey, itemID string, fields []*Field, metadataFields []*Field) (*Item, error) {
+	return c.UpdateItemByModelWithVersion(ctx, modelIDOrKey, itemID, fields, metadataFields, "")
+}
+
+// UpdateItemByModelWithVersion is UpdateItemWithVersion by model ID or key and item ID.
+// The model is required with a workspace and ignored without one.
+func (c *CMS) UpdateItemByModelWithVersion(ctx context.Context, modelIDOrKey, itemID string, fields []*Field, metadataFields []*Field, version string) (*Item, error) {
 	p, err := c.pathItem(modelIDOrKey, itemID)
 	if err != nil {
 		return nil, fmt.Errorf("failed to update an item: %w", err)
@@ -568,6 +589,11 @@ func (c *CMS) UpdateItemByModel(ctx context.Context, modelIDOrKey, itemID string
 	rb := map[string]any{
 		"fields":         fields,
 		"metadataFields": metadataFields,
+	}
+	// The key is left out without a version so that the body stays what it was
+	// before versions were supported.
+	if version != "" {
+		rb["version"] = version
 	}
 
 	b, err := c.send(ctx, http.MethodPatch, p, "", rb)
@@ -879,7 +905,12 @@ func (c *CMS) send(ctx context.Context, m string, p []string, ct string, body an
 			return nil, fmt.Errorf("failed to read body: %w", err)
 		}
 
-		return nil, fmt.Errorf("failed to request: code=%d, body=%s", res.StatusCode, b)
+		err = fmt.Errorf("failed to request: code=%d, body=%s", res.StatusCode, b)
+		if res.StatusCode == http.StatusConflict {
+			// same text as any other status, but matches ErrConflict with errors.Is
+			return nil, &statusError{error: err, is: ErrConflict}
+		}
+		return nil, err
 	}
 
 	return res.Body, nil
@@ -919,4 +950,15 @@ func (c *CMS) request(ctx context.Context, m string, p []string, ct string, body
 	}
 	req.Header.Set("Authorization", fmt.Sprintf("Bearer %s", c.token))
 	return req, nil
+}
+
+// statusError makes an HTTP error match a sentinel error with errors.Is
+// without changing its text.
+type statusError struct {
+	error
+	is error
+}
+
+func (e *statusError) Is(target error) bool {
+	return target == e.is
 }
